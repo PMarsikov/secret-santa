@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <script src="https://telegram.org/js/telegram-web-app.js">
+  </script>
+
+  <style>
+    body {
+      background: #12372a;
+      color: #fff8e9;
+      font-family: system-ui, sans-serif;
+      text-align: center;
+      padding: 30px 15px;
+    }
+
+    .card {
+      background: #ffffff12;
+      border-radius: 20px;
+      padding: 24px;
+      max-width: 400px;
+      margin: auto;
+    }
+
+    .emoji {
+      font-size: 64px;
+    }
+
+    h1 {
+      font-size: 28px;
+      color: #f5deb3;
+    }
+
+    #status {
+      line-height: 1.8;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <div class="emoji">🎅</div>
+    <h1>Тайный Санта</h1>
+    <div id="status">
+      Проверяем авторизацию...
+    </div>
+  </div>
+
+  <script>
+    const API_URL =
+      'https://script.google.com/macros/s/AKfycbxmLNTqDIVcib07mzKVrbBUr6mBv1ReiRvZprh1Rd4fewDl_YeAlJrvvAOF17_okvjY/exec';
+
+    const tg = window.Telegram?.WebApp;
+    const status = document.getElementById('status');
+
+    async function initialize() {
+
+      if (!tg || !tg.initData) {
+        status.textContent =
+          '❌ Данные Telegram не получены.';
+        return;
+      }
+
+      tg.ready();
+      tg.expand();
+
+      status.textContent =
+        '✅ Данные Telegram получены.\n' +
+        'Проверяем подпись...';
+
+      try {
+
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain'
+          },
+          body: JSON.stringify({
+            action: 'getUser',
+            initData: tg.initData
+          })
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+          throw new Error(result.error);
+        }
+
+        const user = result.user;
+
+        status.textContent =
+          '✅ Авторизация успешна!\n\n' +
+          'Привет, ' + user.name + '!\n' +
+          'Telegram ID: ' + user.id + '\n' +
+          'Роль: ' +
+          (user.isAdmin
+            ? 'Организатор'
+            : 'Участник');
+
+      } catch (error) {
+
+        status.textContent =
+          '✅ Данные Telegram получены.\n\n' +
+          '❌ Ошибка API: ' + error.message;
+
+      }
+    }
+
+    initialize();
+  </script>
+</body>
+</html>
