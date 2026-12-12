@@ -8,6 +8,7 @@
 <style>
 :root{color-scheme:dark;--bg:#102a22;--panel:#1b3c30;--gold:#f3d9a0;--muted:#b9cbbd;--red:#a93240}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#315942 0,var(--bg) 65%);color:#fff8e9;font:16px/1.5 system-ui,sans-serif;min-height:100vh}main{max-width:480px;margin:auto;padding:24px 16px 40px}header{text-align:center;margin:8px 0 24px}.emoji{font-size:52px}h1{font:normal 36px/1.1 Georgia,serif;color:var(--gold);margin:10px 0}h2{font-size:20px;margin:0 0 12px}p{margin:8px 0;color:var(--muted)}.panel{background:var(--panel);border:1px solid #ffffff20;border-radius:20px;padding:20px;margin:14px 0}.meta{font-size:13px;color:var(--muted);letter-spacing:.03em}.count{display:flex;justify-content:space-between;align-items:center}.bar{height:6px;border-radius:8px;background:#ffffff20;overflow:hidden;margin:12px 0}.bar span{display:block;background:var(--gold);height:100%}label{display:block;font-size:14px;margin:16px 0 6px;color:var(--muted)}input,textarea{width:100%;font:inherit;color:inherit;background:#102a22;border:1px solid #ffffff35;border-radius:12px;padding:12px;outline:none}input:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:110px;resize:vertical}button{width:100%;font:inherit;font-weight:650;color:white;background:var(--red);border:0;border-radius:12px;padding:13px;margin-top:14px;cursor:pointer}button.secondary{background:transparent;border:1px solid #ffffff35}button:disabled{opacity:.5;cursor:default}.person{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff15}.person span{flex:1;overflow-wrap:anywhere}.person button{width:auto;margin:0;padding:7px 10px;font-size:13px}.recipient{text-align:center}.recipient h2{color:var(--gold);font:normal 32px Georgia,serif;overflow-wrap:anywhere}.wish{white-space:pre-wrap;overflow-wrap:anywhere;background:#102a22;border-radius:12px;padding:14px;text-align:left}.notice{color:#ffd2c9;font-size:14px;white-space:pre-wrap}.hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:12px;margin:24px 0}button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .confirm-overlay{position:fixed;inset:0;z-index:1000;background:#000a;display:grid;place-items:center;padding:20px}.confirm-overlay .panel{width:100%;max-width:380px;margin:0;box-shadow:0 12px 40px #0006}
+.welcome h2{color:var(--gold)}.welcome ol{padding-left:22px;margin:12px 0;color:#fff8e9;font-size:14px}.welcome li{padding-left:4px;margin:8px 0}.welcome p{font-size:14px}.welcome .secret{border-top:1px solid #ffffff20;padding-top:10px;margin-bottom:0}
 </style>
 </head>
 <body><main><header><div class="emoji">🎁</div><div class="meta">SECRET SANTA · 2026</div><h1>Тайный Санта</h1></header><div id="notice" class="notice" role="status" aria-live="polite"></div><div id="app"><p>Проверяем авторизацию…</p></div><footer>Пусть подарки останутся сюрпризом ✨</footer></main>
@@ -43,6 +44,14 @@ async function request(action,extra={}){
 function render(){
  app.replaceChildren();
  if(!state)return;
+ if(state.needsInvite || (!state.drawn && !state.me)){
+  const welcome=panel('Добро пожаловать! 🎄');welcome.classList.add('welcome');
+  welcome.append(el('p','Тайный Санта — это новогодняя игра, в которой каждый готовит подарок одному случайно выбранному участнику и получает подарок от другого.'));
+  const steps=el('ol');
+  if(state.needsInvite)steps.append(el('li','Введи код приглашения от организатора.'));
+  ['Укажи своё имя и напиши, какой подарок тебя порадует.','Нажми «Участвовать» и дождись жеребьёвки.','После жеребьёвки вернись сюда: ты увидишь имя своего подопечного и его пожелания.','Подготовь подарок к обмену.'].forEach(step=>steps.append(el('li',step)));
+  welcome.append(steps,el('p','🤫 Не раскрывай имя своего подопечного — пусть подарок станет сюрпризом!','secret'));
+ }
  if(state.needsInvite){const p=panel('Вход в игру');p.append(el('p','Введи код, который прислал организатор.'));const code=field(p,'Код приглашения','invite','',128);code.type='password';button(p,'Продолжить',()=>{inviteCode=code.value.trim();if(!inviteCode){notice.textContent='Введи код приглашения';return;}request('getState');});return;}
  const progress=panel();const line=el('div',null,'count');line.append(el('span',state.drawn?'Жеребьёвка завершена':'Регистрация открыта','meta'),el('strong',state.count+' / '+state.max));progress.append(line);const bar=el('div',null,'bar'),fill=el('span');fill.style.width=(100*state.count/state.max)+'%';bar.append(fill);progress.append(bar);
  if(state.drawn){
@@ -53,7 +62,7 @@ function render(){
   button(p,state.me?'Сохранить':'Участвовать 🎁',()=>{if(!name.value.trim()){notice.textContent='Укажи своё имя';name.focus();return;}request('join',{name:name.value,wishes:wishes.value});});
   if(editing)button(p,'Отмена',()=>{editing=false;render();},true);
  }else{
-  const p=panel('Ты в игре! 🎄');p.append(el('p','Привет, '+state.me.name+'! Ожидаем жеребьёвку.'),el('p','Твои пожелания'),el('div',state.me.wishes||'Пока не указаны','wish'));
+  const p=panel('Ты в игре! 🎄');p.append(el('p','Привет, '+state.me.name+'! Твоя регистрация завершена. Когда организатор проведёт жеребьёвку, вернись сюда и нажми «Проверить результат», чтобы узнать, кому готовить подарок.'),el('p','Твои пожелания'),el('div',state.me.wishes||'Пока не указаны','wish'));
   button(p,'Редактировать',()=>{editing=true;render();},true);button(p,'Проверить результат',()=>request('getState'),true);
  }
  if(state.drawn)button(progress,'Обновить результат',()=>request('getState'),true);
