@@ -7,6 +7,7 @@
 <title>Тайный Санта</title>
 <style>
 :root{color-scheme:dark;--bg:#102a22;--panel:#1b3c30;--gold:#f3d9a0;--muted:#b9cbbd;--red:#a93240}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#315942 0,var(--bg) 65%);color:#fff8e9;font:16px/1.5 system-ui,sans-serif;min-height:100vh}main{max-width:480px;margin:auto;padding:24px 16px 40px}header{text-align:center;margin:8px 0 24px}.emoji{font-size:52px}h1{font:normal 36px/1.1 Georgia,serif;color:var(--gold);margin:10px 0}h2{font-size:20px;margin:0 0 12px}p{margin:8px 0;color:var(--muted)}.panel{background:var(--panel);border:1px solid #ffffff20;border-radius:20px;padding:20px;margin:14px 0}.meta{font-size:13px;color:var(--muted);letter-spacing:.03em}.count{display:flex;justify-content:space-between;align-items:center}.bar{height:6px;border-radius:8px;background:#ffffff20;overflow:hidden;margin:12px 0}.bar span{display:block;background:var(--gold);height:100%}label{display:block;font-size:14px;margin:16px 0 6px;color:var(--muted)}input,textarea{width:100%;font:inherit;color:inherit;background:#102a22;border:1px solid #ffffff35;border-radius:12px;padding:12px;outline:none}input:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:110px;resize:vertical}button{width:100%;font:inherit;font-weight:650;color:white;background:var(--red);border:0;border-radius:12px;padding:13px;margin-top:14px;cursor:pointer}button.secondary{background:transparent;border:1px solid #ffffff35}button:disabled{opacity:.5;cursor:default}.person{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff15}.person span{flex:1;overflow-wrap:anywhere}.person button{width:auto;margin:0;padding:7px 10px;font-size:13px}.recipient{text-align:center}.recipient h2{color:var(--gold);font:normal 32px Georgia,serif;overflow-wrap:anywhere}.wish{white-space:pre-wrap;overflow-wrap:anywhere;background:#102a22;border-radius:12px;padding:14px;text-align:left}.notice{color:#ffd2c9;font-size:14px;white-space:pre-wrap}.hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:12px;margin:24px 0}button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.confirm-overlay{position:fixed;inset:0;z-index:1000;background:#000a;display:grid;place-items:center;padding:20px}.confirm-overlay .panel{width:100%;max-width:380px;margin:0;box-shadow:0 12px 40px #0006}
 </style>
 </head>
 <body><main><header><div class="emoji">🎁</div><div class="meta">SECRET SANTA · 2026</div><h1>Тайный Санта</h1></header><div id="notice" class="notice" role="status" aria-live="polite"></div><div id="app"><p>Проверяем авторизацию…</p></div><footer>Пусть подарки останутся сюрпризом ✨</footer></main>
@@ -19,16 +20,25 @@ let state=null,inviteCode='',busy=false,editing=false;
 function el(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;}
 function panel(title){const p=el('section',null,'panel');if(title)p.append(el('h2',title));app.append(p);return p;}
 function button(parent,text,fn,secondary=false){const b=el('button',text,secondary?'secondary':'');b.type='button';b.disabled=busy;b.addEventListener('click',fn);parent.append(b);return b;}
+function confirmAction(message,action){
+ if(busy || document.getElementById('confirm-panel'))return;
+ const overlay=el('div',null,'confirm-overlay');overlay.id='confirm-panel';
+ const p=el('section',null,'panel');p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');
+ p.append(el('h2','Подтверждение'),el('p',message));
+ button(p,'Подтвердить',()=>{overlay.remove();action();});
+ button(p,'Отмена',()=>overlay.remove(),true);
+ overlay.append(p);document.body.append(overlay);
+}
 function field(parent,label,id,value,max,multi=false){const l=el('label',label);l.htmlFor=id;const input=el(multi?'textarea':'input');input.id=id;input.value=value||'';input.maxLength=max;parent.append(l,input);return input;}
 async function request(action,extra={}){
  if(busy)return;
- busy=true;notice.textContent='';app.querySelectorAll('button').forEach(b=>b.disabled=true);
+ busy=true;notice.textContent=action==='draw'?'Проводим жеребьёвку…':'';app.querySelectorAll('button').forEach(b=>b.disabled=true);
  try{
   const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,initData:tg.initData,inviteCode,...extra}),cache:'no-store',credentials:'omit'});
   if(!r.ok)throw new Error('HTTP '+r.status);
   const result=await r.json();if(!result.success)throw new Error(result.error||'Ошибка сервера');
-  state=result.state;editing=false;busy=false;render();
- }catch(e){busy=false;notice.textContent='❌ '+e.message;app.querySelectorAll('button').forEach(b=>b.disabled=false);if(!state){app.replaceChildren();button(app,'Повторить',()=>request('getState'));}}
+  state=result.state;editing=false;busy=false;notice.textContent='';render();
+ }catch(e){busy=false;notice.textContent='❌ '+e.message;app.querySelectorAll('button').forEach(b=>b.disabled=false);notice.scrollIntoView({block:'nearest'});if(!state){app.replaceChildren();button(app,'Повторить',()=>request('getState'));}}
 }
 function render(){
  app.replaceChildren();
@@ -46,7 +56,7 @@ function render(){
   const p=panel('Ты в игре! 🎄');p.append(el('p','Привет, '+state.me.name+'! Ожидаем жеребьёвку.'),el('p','Твои пожелания'),el('div',state.me.wishes||'Пока не указаны','wish'));
   button(p,'Редактировать',()=>{editing=true;render();},true);button(p,'Проверить результат',()=>request('getState'),true);
  }
- if(state.isAdmin){const p=panel('Организатор');p.append(el('p','Участники · '+state.count));for(const person of state.participants||[]){const row=el('div',null,'person');row.append(el('span',person.name));if(!state.drawn)button(row,'Удалить',()=>{if(confirm('Удалить участника '+person.name+'?'))request('remove',{telegramId:person.id});},true);p.append(row);}if(!state.drawn){const draw=button(p,'🎲 Провести жеребьёвку',()=>{if(confirm('Закрыть регистрацию и провести жеребьёвку? Повторить её нельзя.'))request('draw');});draw.disabled=busy||state.count<2;}else p.append(el('p','Распределение завершено. Чужие результаты скрыты.'));button(p,'Обновить список',()=>request('getState'),true);}
+ if(state.isAdmin){const p=panel('Организатор');p.append(el('p','Участники · '+state.count));for(const person of state.participants||[]){const row=el('div',null,'person');row.append(el('span',person.name));if(!state.drawn)button(row,'Удалить',()=>{confirmAction('Удалить участника '+person.name+'?',()=>request('remove',{telegramId:person.id}));},true);p.append(row);}if(!state.drawn){const draw=button(p,'🎲 Провести жеребьёвку',()=>{confirmAction('Закрыть регистрацию и провести жеребьёвку? Повторить её нельзя.',()=>request('draw'));});draw.disabled=busy||state.count<2;if(state.count<2)p.append(el('p','Для жеребьёвки нужно минимум два участника.','meta'));}else p.append(el('p','Распределение завершено. Чужие результаты скрыты.'));button(p,'Обновить список',()=>request('getState'),true);}
 }
 if(!tg?.initData){app.replaceChildren();panel('Открой приложение через Telegram');}else if(!API_URL.startsWith('https://script.google.com/')){app.replaceChildren();panel('Не настроен API_URL');}else{tg.ready();tg.expand();request('getState');}
 </script></body></html>
