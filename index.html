@@ -33,12 +33,12 @@ function confirmAction(message,action){
 function field(parent,label,id,value,max,multi=false){const l=el('label',label);l.htmlFor=id;const input=el(multi?'textarea':'input');input.id=id;input.value=value||'';input.maxLength=max;parent.append(l,input);return input;}
 async function request(action,extra={}){
  if(busy)return;
- busy=true;notice.textContent=({draw:'Проводим жеребьёвку…',resetDraw:'Сбрасываем жеребьёвку…',clearAll:'Очищаем участников…',broadcast:'Отправляем уведомления…'}[action]||'');app.querySelectorAll('button').forEach(b=>b.disabled=true);
+ busy=true;notice.textContent=({draw:'Проводим жеребьёвку…',resetDraw:'Сбрасываем жеребьёвку…',clearAll:'Очищаем участников…',broadcast:'Отправляем уведомления…',testNotification:'Отправляем тестовое сообщение…'}[action]||'');app.querySelectorAll('button').forEach(b=>b.disabled=true);
  try{
   const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,initData:tg.initData,inviteCode,...extra}),cache:'no-store',credentials:'omit'});
   if(!r.ok)throw new Error('HTTP '+r.status);
   const result=await r.json();if(!result.success)throw new Error(result.error||'Ошибка сервера');
-  state=result.state;editing=false;busy=false;notice.textContent=({resetDraw:'Жеребьёвка сброшена. Регистрация открыта.',clearAll:'Все участники удалены. Регистрация открыта.'}[action]||'');if(result.delivery){notice.textContent+=(notice.textContent?'\n':'')+'Уведомления: отправлено '+result.delivery.sent+', не доставлено '+result.delivery.failed+'.';}render();
+  state=result.state;editing=false;busy=false;notice.textContent=({resetDraw:'Жеребьёвка сброшена. Регистрация открыта.',clearAll:'Все участники удалены. Регистрация открыта.'}[action]||'');if(result.delivery){notice.textContent+=(notice.textContent?'\n':'')+'Уведомления: отправлено '+result.delivery.sent+', не доставлено '+result.delivery.failed+'.';}render();if(action==='testNotification'){notice.textContent=result.delivery?.sent?'✅ Тестовое сообщение отправлено. Проверь чат с ботом.':'❌ Сообщение не доставлено. Открой чат с ботом, нажми Start, проверь, что бот не заблокирован, и повтори проверку.';notice.scrollIntoView({block:'center'});}
  }catch(e){busy=false;notice.textContent='❌ '+e.message;app.querySelectorAll('button').forEach(b=>b.disabled=false);const drawButton=document.getElementById('draw-button');if(drawButton)drawButton.disabled=!state||state.count<2;const clearButton=document.getElementById('clear-button');if(clearButton)clearButton.disabled=!state||state.count===0;notice.scrollIntoView({block:'nearest'});if(!state){app.replaceChildren();button(app,'Повторить',()=>request('getState'));}}
 }
 function render(){
@@ -65,7 +65,17 @@ function render(){
   const p=panel('Ты в игре! 🎄');p.append(el('p','Привет, '+state.me.name+'! Твоя регистрация завершена. Когда организатор проведёт жеребьёвку, вернись сюда и нажми «Проверить результат», чтобы узнать, кому готовить подарок.'),el('p','Твои пожелания'),el('div',state.me.wishes||'Пока не указаны','wish'));
   button(p,'Редактировать',()=>{editing=true;render();},true);button(p,'Проверить результат',()=>request('getState'),true);
  }
- if(state.me || state.isAdmin){const n=panel('Уведомления Telegram');n.append(el('p','Разреши боту присылать сообщения о жеребьёвке и напоминания.'));button(n,'Разрешить уведомления',()=>{if(typeof tg.requestWriteAccess!=='function'||!tg.isVersionAtLeast?.('6.9')){notice.textContent='Обнови Telegram или открой чат с ботом и нажми Start.';return;}try{tg.requestWriteAccess(allowed=>{notice.textContent=allowed?'Разрешение получено.':'Разрешение не предоставлено.';});}catch(_){notice.textContent='Не удалось запросить разрешение.';}},true);}
+ if(state.me || state.isAdmin){
+  const n=panel('Уведомления Telegram');
+  const feedback=el('p','Разреши боту присылать сообщения о жеребьёвке и напоминания.');n.append(feedback);
+  button(n,'Разрешить уведомления',()=>{
+   if(busy)return;
+   if(tg.initDataUnsafe?.user?.allows_write_to_pm){request('testNotification');return;}
+   if(typeof tg.requestWriteAccess!=='function'||!tg.isVersionAtLeast?.('6.9')){feedback.textContent='Открой чат с ботом и нажми Start, затем проверь доставку.';return;}
+   try{tg.requestWriteAccess(allowed=>{if(allowed){request('testNotification');}else{feedback.textContent='Разрешение не предоставлено. Можно открыть чат с ботом и нажать Start.';}});}catch(_){feedback.textContent='Не удалось запросить разрешение. Попробуй проверку доставки.';}
+  },true);
+  button(n,'Отправить тестовое уведомление',()=>request('testNotification'),true);
+ }
  if(state.drawn)button(progress,'Обновить результат',()=>request('getState'),true);
  if(state.isAdmin){const p=panel('Организатор');p.append(el('p','Участники · '+state.count));for(const person of state.participants||[]){const row=el('div',null,'person');row.append(el('span',person.name));if(!state.drawn)button(row,'Удалить',()=>{confirmAction('Удалить участника '+person.name+'?',()=>request('remove',{telegramId:person.id}));},true);p.append(row);}if(!state.drawn){const draw=button(p,'🎲 Провести жеребьёвку',()=>{confirmAction('Закрыть регистрацию и провести жеребьёвку? Участники смогут увидеть своих подопечных.',()=>request('draw'));});draw.id='draw-button';draw.disabled=busy||state.count<2;if(state.count<2)p.append(el('p','Для жеребьёвки нужно минимум два участника.','meta'));}else p.append(el('p','Распределение завершено. Чужие результаты скрыты.'));button(p,'Обновить список',()=>request('getState'),true);
  const notifications=panel('Рассылка участникам');const message=field(notifications,'Сообщение','broadcast-message','',1000,true);message.placeholder='🎄 Напоминание о подарках…';notifications.append(el('p','Получатели: '+state.count,'meta'));const send=button(notifications,'Отправить уведомление',()=>{const text=message.value.trim();if(!text){notice.textContent='Введи сообщение';message.focus();return;}confirmAction('Отправить сообщение всем зарегистрированным участникам ('+state.count+')?',()=>request('broadcast',{message:text}));});send.disabled=busy||!state.count;
