@@ -1,118 +1,52 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1">
-
-  <script src="https://telegram.org/js/telegram-web-app.js">
-  </script>
-
-  <style>
-    body {
-      background: #12372a;
-      color: #fff8e9;
-      font-family: system-ui, sans-serif;
-      text-align: center;
-      padding: 30px 15px;
-    }
-
-    .card {
-      background: #ffffff12;
-      border-radius: 20px;
-      padding: 24px;
-      max-width: 400px;
-      margin: auto;
-    }
-
-    .emoji {
-      font-size: 64px;
-    }
-
-    h1 {
-      font-size: 28px;
-      color: #f5deb3;
-    }
-
-    #status {
-      line-height: 1.8;
-      white-space: pre-line;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+<title>Тайный Санта</title>
+<style>
+:root{color-scheme:dark;--bg:#102a22;--panel:#1b3c30;--gold:#f3d9a0;--muted:#b9cbbd;--red:#a93240}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#315942 0,var(--bg) 65%);color:#fff8e9;font:16px/1.5 system-ui,sans-serif;min-height:100vh}main{max-width:480px;margin:auto;padding:24px 16px 40px}header{text-align:center;margin:8px 0 24px}.emoji{font-size:52px}h1{font:normal 36px/1.1 Georgia,serif;color:var(--gold);margin:10px 0}h2{font-size:20px;margin:0 0 12px}p{margin:8px 0;color:var(--muted)}.panel{background:var(--panel);border:1px solid #ffffff20;border-radius:20px;padding:20px;margin:14px 0}.meta{font-size:13px;color:var(--muted);letter-spacing:.03em}.count{display:flex;justify-content:space-between;align-items:center}.bar{height:6px;border-radius:8px;background:#ffffff20;overflow:hidden;margin:12px 0}.bar span{display:block;background:var(--gold);height:100%}label{display:block;font-size:14px;margin:16px 0 6px;color:var(--muted)}input,textarea{width:100%;font:inherit;color:inherit;background:#102a22;border:1px solid #ffffff35;border-radius:12px;padding:12px;outline:none}input:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:110px;resize:vertical}button{width:100%;font:inherit;font-weight:650;color:white;background:var(--red);border:0;border-radius:12px;padding:13px;margin-top:14px;cursor:pointer}button.secondary{background:transparent;border:1px solid #ffffff35}button:disabled{opacity:.5;cursor:default}.person{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff15}.person span{flex:1;overflow-wrap:anywhere}.person button{width:auto;margin:0;padding:7px 10px;font-size:13px}.recipient{text-align:center}.recipient h2{color:var(--gold);font:normal 32px Georgia,serif;overflow-wrap:anywhere}.wish{white-space:pre-wrap;overflow-wrap:anywhere;background:#102a22;border-radius:12px;padding:14px;text-align:left}.notice{color:#ffd2c9;font-size:14px;white-space:pre-wrap}.hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:12px;margin:24px 0}button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+</style>
 </head>
-
-<body>
-  <div class="card">
-    <div class="emoji">🎅</div>
-    <h1>Тайный Санта</h1>
-    <div id="status">
-      Проверяем авторизацию...
-    </div>
-  </div>
-
-  <script>
-    const API_URL =
-      'https://script.google.com/macros/s/AKfycbxmLNTqDIVcib07mzKVrbBUr6mBv1ReiRvZprh1Rd4fewDl_YeAlJrvvAOF17_okvjY/exec';
-
-    const tg = window.Telegram?.WebApp;
-    const status = document.getElementById('status');
-
-    async function initialize() {
-
-      if (!tg || !tg.initData) {
-        status.textContent =
-          '❌ Данные Telegram не получены.';
-        return;
-      }
-
-      tg.ready();
-      tg.expand();
-
-      status.textContent =
-        '✅ Данные Telegram получены.\n' +
-        'Проверяем подпись...';
-
-      try {
-
-        const response = await fetch(API_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'text/plain'
-          },
-          body: JSON.stringify({
-            action: 'getUser',
-            initData: tg.initData
-          })
-        });
-
-        const result = await response.json();
-
-        if (!result.success) {
-          throw new Error(result.error);
-        }
-
-        const user = result.user;
-
-        status.textContent =
-          '✅ Авторизация успешна!\n\n' +
-          'Привет, ' + user.name + '!\n' +
-          'Telegram ID: ' + user.id + '\n' +
-          'Роль: ' +
-          (user.isAdmin
-            ? 'Организатор'
-            : 'Участник');
-
-      } catch (error) {
-
-        status.textContent =
-          '✅ Данные Telegram получены.\n\n' +
-          '❌ Ошибка API: ' + error.message;
-
-      }
-    }
-
-    initialize();
-  </script>
-</body>
-</html>
+<body><main><header><div class="emoji">🎁</div><div class="meta">SECRET SANTA · 2026</div><h1>Тайный Санта</h1></header><div id="notice" class="notice" role="status" aria-live="polite"></div><div id="app"><p>Проверяем авторизацию…</p></div><footer>Пусть подарки останутся сюрпризом ✨</footer></main>
+<script>
+'use strict';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxmLNTqDIVcib07mzKVrbBUr6mBv1ReiRvZprh1Rd4fewDl_YeAlJrvvAOF17_okvjY/exec';
+const tg=window.Telegram?.WebApp;
+const app=document.getElementById('app'), notice=document.getElementById('notice');
+let state=null,inviteCode='',busy=false,editing=false;
+function el(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;}
+function panel(title){const p=el('section',null,'panel');if(title)p.append(el('h2',title));app.append(p);return p;}
+function button(parent,text,fn,secondary=false){const b=el('button',text,secondary?'secondary':'');b.type='button';b.disabled=busy;b.addEventListener('click',fn);parent.append(b);return b;}
+function field(parent,label,id,value,max,multi=false){const l=el('label',label);l.htmlFor=id;const input=el(multi?'textarea':'input');input.id=id;input.value=value||'';input.maxLength=max;parent.append(l,input);return input;}
+async function request(action,extra={}){
+ if(busy)return;
+ busy=true;notice.textContent='';app.querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,initData:tg.initData,inviteCode,...extra}),cache:'no-store',credentials:'omit'});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const result=await r.json();if(!result.success)throw new Error(result.error||'Ошибка сервера');
+  state=result.state;editing=false;busy=false;render();
+ }catch(e){busy=false;notice.textContent='❌ '+e.message;app.querySelectorAll('button').forEach(b=>b.disabled=false);if(!state){app.replaceChildren();button(app,'Повторить',()=>request('getState'));}}
+}
+function render(){
+ app.replaceChildren();
+ if(!state)return;
+ if(state.needsInvite){const p=panel('Вход в игру');p.append(el('p','Введи код, который прислал организатор.'));const code=field(p,'Код приглашения','invite','',128);code.type='password';button(p,'Продолжить',()=>{inviteCode=code.value.trim();if(!inviteCode){notice.textContent='Введи код приглашения';return;}request('getState');});return;}
+ const progress=panel();const line=el('div',null,'count');line.append(el('span',state.drawn?'Жеребьёвка завершена':'Регистрация открыта','meta'),el('strong',state.count+' / '+state.max));progress.append(line);const bar=el('div',null,'bar'),fill=el('span');fill.style.width=(100*state.count/state.max)+'%';bar.append(fill);progress.append(bar);
+ if(state.drawn){
+  if(state.recipient){const p=panel();p.classList.add('recipient');p.append(el('div','🎅','emoji'),el('p','Ты даришь подарок'),el('h2',state.recipient.name),el('p','Пожелания к подарку'),el('div',state.recipient.wishes||'На твоё усмотрение!','wish'),el('p','🤫 Сохрани имя в тайне.'));}
+  else {const p=panel('Регистрация закрыта');p.append(el('p','Жеребьёвка уже завершена.'));}
+ }else if(!state.me||editing){
+  const p=panel(state.me?'Твои пожелания':'Присоединяйся к игре');const name=field(p,'Твоё имя','name',state.me?.name||state.defaultName,60);const wishes=field(p,'Пожелания к подарку','wishes',state.me?.wishes||'',1000,true);wishes.placeholder='Что тебя порадует?';
+  button(p,state.me?'Сохранить':'Участвовать 🎁',()=>{if(!name.value.trim()){notice.textContent='Укажи своё имя';name.focus();return;}request('join',{name:name.value,wishes:wishes.value});});
+  if(editing)button(p,'Отмена',()=>{editing=false;render();},true);
+ }else{
+  const p=panel('Ты в игре! 🎄');p.append(el('p','Привет, '+state.me.name+'! Ожидаем жеребьёвку.'),el('p','Твои пожелания'),el('div',state.me.wishes||'Пока не указаны','wish'));
+  button(p,'Редактировать',()=>{editing=true;render();},true);button(p,'Проверить результат',()=>request('getState'),true);
+ }
+ if(state.isAdmin){const p=panel('Организатор');p.append(el('p','Участники · '+state.count));for(const person of state.participants||[]){const row=el('div',null,'person');row.append(el('span',person.name));if(!state.drawn)button(row,'Удалить',()=>{if(confirm('Удалить участника '+person.name+'?'))request('remove',{telegramId:person.id});},true);p.append(row);}if(!state.drawn){const draw=button(p,'🎲 Провести жеребьёвку',()=>{if(confirm('Закрыть регистрацию и провести жеребьёвку? Повторить её нельзя.'))request('draw');});draw.disabled=busy||state.count<2;}else p.append(el('p','Распределение завершено. Чужие результаты скрыты.'));button(p,'Обновить список',()=>request('getState'),true);}
+}
+if(!tg?.initData){app.replaceChildren();panel('Открой приложение через Telegram');}else if(!API_URL.startsWith('https://script.google.com/')){app.replaceChildren();panel('Не настроен API_URL');}else{tg.ready();tg.expand();request('getState');}
+</script></body></html>
