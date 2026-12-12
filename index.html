@@ -32,13 +32,13 @@ function confirmAction(message,action){
 function field(parent,label,id,value,max,multi=false){const l=el('label',label);l.htmlFor=id;const input=el(multi?'textarea':'input');input.id=id;input.value=value||'';input.maxLength=max;parent.append(l,input);return input;}
 async function request(action,extra={}){
  if(busy)return;
- busy=true;notice.textContent=action==='draw'?'Проводим жеребьёвку…':'';app.querySelectorAll('button').forEach(b=>b.disabled=true);
+ busy=true;notice.textContent=({draw:'Проводим жеребьёвку…',resetDraw:'Сбрасываем жеребьёвку…',clearAll:'Очищаем участников…'}[action]||'');app.querySelectorAll('button').forEach(b=>b.disabled=true);
  try{
   const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,initData:tg.initData,inviteCode,...extra}),cache:'no-store',credentials:'omit'});
   if(!r.ok)throw new Error('HTTP '+r.status);
   const result=await r.json();if(!result.success)throw new Error(result.error||'Ошибка сервера');
-  state=result.state;editing=false;busy=false;notice.textContent='';render();
- }catch(e){busy=false;notice.textContent='❌ '+e.message;app.querySelectorAll('button').forEach(b=>b.disabled=false);notice.scrollIntoView({block:'nearest'});if(!state){app.replaceChildren();button(app,'Повторить',()=>request('getState'));}}
+  state=result.state;editing=false;busy=false;notice.textContent=({resetDraw:'Жеребьёвка сброшена. Регистрация открыта.',clearAll:'Все участники удалены. Регистрация открыта.'}[action]||'');render();
+ }catch(e){busy=false;notice.textContent='❌ '+e.message;app.querySelectorAll('button').forEach(b=>b.disabled=false);const drawButton=document.getElementById('draw-button');if(drawButton)drawButton.disabled=state.count<2;const clearButton=document.getElementById('clear-button');if(clearButton)clearButton.disabled=state.count===0;notice.scrollIntoView({block:'nearest'});if(!state){app.replaceChildren();button(app,'Повторить',()=>request('getState'));}}
 }
 function render(){
  app.replaceChildren();
@@ -56,7 +56,15 @@ function render(){
   const p=panel('Ты в игре! 🎄');p.append(el('p','Привет, '+state.me.name+'! Ожидаем жеребьёвку.'),el('p','Твои пожелания'),el('div',state.me.wishes||'Пока не указаны','wish'));
   button(p,'Редактировать',()=>{editing=true;render();},true);button(p,'Проверить результат',()=>request('getState'),true);
  }
- if(state.isAdmin){const p=panel('Организатор');p.append(el('p','Участники · '+state.count));for(const person of state.participants||[]){const row=el('div',null,'person');row.append(el('span',person.name));if(!state.drawn)button(row,'Удалить',()=>{confirmAction('Удалить участника '+person.name+'?',()=>request('remove',{telegramId:person.id}));},true);p.append(row);}if(!state.drawn){const draw=button(p,'🎲 Провести жеребьёвку',()=>{confirmAction('Закрыть регистрацию и провести жеребьёвку? Повторить её нельзя.',()=>request('draw'));});draw.disabled=busy||state.count<2;if(state.count<2)p.append(el('p','Для жеребьёвки нужно минимум два участника.','meta'));}else p.append(el('p','Распределение завершено. Чужие результаты скрыты.'));button(p,'Обновить список',()=>request('getState'),true);}
+ if(state.drawn)button(progress,'Обновить результат',()=>request('getState'),true);
+ if(state.isAdmin){const p=panel('Организатор');p.append(el('p','Участники · '+state.count));for(const person of state.participants||[]){const row=el('div',null,'person');row.append(el('span',person.name));if(!state.drawn)button(row,'Удалить',()=>{confirmAction('Удалить участника '+person.name+'?',()=>request('remove',{telegramId:person.id}));},true);p.append(row);}if(!state.drawn){const draw=button(p,'🎲 Провести жеребьёвку',()=>{confirmAction('Закрыть регистрацию и провести жеребьёвку? Участники смогут увидеть своих подопечных.',()=>request('draw'));});draw.id='draw-button';draw.disabled=busy||state.count<2;if(state.count<2)p.append(el('p','Для жеребьёвки нужно минимум два участника.','meta'));}else p.append(el('p','Распределение завершено. Чужие результаты скрыты.'));button(p,'Обновить список',()=>request('getState'),true);
+ const tools=panel('Управление игрой');
+ if(state.drawn){button(tools,'Сбросить жеребьёвку',()=>confirmAction('Удалить все результаты жеребьёвки? Участники и пожелания сохранятся. Регистрация снова откроется.',()=>request('resetDraw')),true);}
+ else tools.append(el('p','Сброс жеребьёвки доступен после распределения.','meta'));
+ const clear=button(tools,'Очистить всё',()=>confirmAction('Удалить ВСЕХ участников, их пожелания и результаты? Это действие нельзя отменить в приложении.',()=>request('clearAll',{confirm:'CLEAR_ALL'})));
+ clear.id='clear-button';clear.disabled=busy||state.count===0;
+ tools.append(el('p','Полная очистка предназначена для завершения тестирования и начала новой игры.','meta'));
+ }
 }
 if(!tg?.initData){app.replaceChildren();panel('Открой приложение через Telegram');}else if(!API_URL.startsWith('https://script.google.com/')){app.replaceChildren();panel('Не настроен API_URL');}else{tg.ready();tg.expand();request('getState');}
 </script></body></html>
