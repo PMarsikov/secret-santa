@@ -56,7 +56,7 @@ function render(){
   if(state.recipient){const p=panel();p.classList.add('recipient');p.append(el('div','🎅','emoji'),el('p','Ты даришь подарок'),el('h2',state.recipient.name),el('p','Пожелания к подарку'),el('div',state.recipient.wishes||'На твоё усмотрение!','wish'),el('p','🤫 Сохрани имя в тайне.'));}
   else {const p=panel('Регистрация закрыта');p.append(el('p','Жеребьёвка уже завершена.'));}
  }else if(!state.me||editing){
-  const p=panel(state.me?'Твои пожелания':'Присоединяйся к игре');const name=field(p,'Твоё имя','name',state.me?.name||state.defaultName,60);const wishes=field(p,'Пожелания к подарку','wishes',state.me?.wishes||'',1000,true);wishes.placeholder='Что тебя порадует?';
+  const p=panel(state.me?'Твои пожелания':'Присоединяйся к игре');const name=field(p,'Твоё имя','name',state.me?.name||state.defaultName,60);const wishes=field(p,'Пожелания к подарку','wishes',state.me?.wishes||'',1000,true);wishes.placeholder='Что тебя порадует? (или пришли ссылку на ВБ/Ozon)';
   button(p,state.me?'Сохранить':'Участвовать 🎁',()=>{if(!name.value.trim()){notice.textContent='Укажи своё имя';name.focus();return;}const data={name:name.value,wishes:wishes.value};if(!state.me && typeof tg.requestWriteAccess==='function' && tg.isVersionAtLeast?.('6.9') && !tg.initDataUnsafe?.user?.allows_write_to_pm){try{tg.requestWriteAccess(()=>request('join',data));}catch(_){request('join',data);}}else request('join',data);});
   if(editing)button(p,'Отмена',()=>{editing=false;render();},true);
  }else{
