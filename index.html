@@ -48,7 +48,7 @@ function render(){
   const welcome=panel('Добро пожаловать! 🎄');welcome.classList.add('welcome');
   welcome.append(el('p','Тайный Санта — это новогодняя игра, в которой каждый готовит подарок одному случайно выбранному участнику и получает подарок от другого.'));
   const steps=el('ol');
-  ['Укажи своё имя и напиши, какой подарок тебя порадует.','Нажми «Участвовать» и дождись жеребьёвки.','После жеребьёвки вернись сюда: ты увидишь имя своего подопечного и его пожелания.','Подготовь подарок к обмену.'].forEach(step=>steps.append(el('li',step)));
+  ['Укажи своё имя и напиши, какой подарок тебя порадует (ориентируйся до 50 рублей).','Нажми «Участвовать» и дождись жеребьёвки.','После жеребьёвки вернись сюда: ты увидишь имя своего подопечного и его пожелания.','Подготовь подарок к обмену.'].forEach(step=>steps.append(el('li',step)));
   welcome.append(steps,el('p','🤫 Не раскрывай имя своего подопечного — пусть подарок станет сюрпризом!','secret'));
  }
  const progress=panel();const line=el('div',null,'count');line.append(el('span',state.drawn?'Жеребьёвка завершена':'Регистрация открыта','meta'),el('strong',state.count+' / '+state.max));progress.append(line);const bar=el('div',null,'bar'),fill=el('span');fill.style.width=(100*state.count/state.max)+'%';bar.append(fill);progress.append(bar);
