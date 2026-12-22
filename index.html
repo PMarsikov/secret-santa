@@ -21,6 +21,24 @@ let state=null,busy=false,editing=false;
 function el(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;}
 function panel(title){const p=el('section',null,'panel');if(title)p.append(el('h2',title));app.append(p);return p;}
 function button(parent,text,fn,secondary=false){const b=el('button',text,secondary?'secondary':'');b.type='button';b.disabled=busy;b.addEventListener('click',fn);parent.append(b);return b;}
+async function copyWishes_(text){
+ if(navigator.clipboard && typeof navigator.clipboard.writeText==='function'){
+  try{await navigator.clipboard.writeText(text);return;}catch(_){}
+ }
+ // Fallback for Telegram WebViews without Clipboard API support.
+ const area=document.createElement('textarea');
+ area.value=text;area.readOnly=true;
+ area.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+ document.body.append(area);
+ const previous=document.activeElement;
+ try{
+  area.focus();area.select();area.setSelectionRange(0,area.value.length);
+  if(!document.execCommand('copy'))throw new Error('Copy failed');
+ }finally{
+  area.remove();
+  if(previous && typeof previous.focus==='function')previous.focus({preventScroll:true});
+ }
+}
 function confirmAction(message,action){
  if(busy || document.getElementById('confirm-panel'))return;
  const overlay=el('div',null,'confirm-overlay');overlay.id='confirm-panel';
@@ -48,15 +66,34 @@ function render(){
   const welcome=panel('Добро пожаловать! 🎄');welcome.classList.add('welcome');
   welcome.append(el('p','Тайный Санта — это новогодняя игра, в которой каждый готовит подарок одному случайно выбранному участнику и получает подарок от другого.'));
   const steps=el('ol');
-  ['Укажи своё имя и напиши, какой подарок тебя порадует (ориентируйся до 50 рублей).','Нажми «Участвовать» и дождись жеребьёвки.','После жеребьёвки вернись сюда: ты увидишь имя своего подопечного и его пожелания.','Подготовь подарок к обмену.'].forEach(step=>steps.append(el('li',step)));
+  ['Укажи своё имя и напиши, какой подарок тебя порадует.','Нажми «Участвовать» и дождись жеребьёвки.','После жеребьёвки вернись сюда: ты увидишь имя своего подопечного и его пожелания.','Подготовь подарок к обмену.'].forEach(step=>steps.append(el('li',step)));
   welcome.append(steps,el('p','🤫 Не раскрывай имя своего подопечного — пусть подарок станет сюрпризом!','secret'));
  }
  const progress=panel();const line=el('div',null,'count');line.append(el('span',state.drawn?'Жеребьёвка завершена':'Регистрация открыта','meta'),el('strong',state.count+' / '+state.max));progress.append(line);const bar=el('div',null,'bar'),fill=el('span');fill.style.width=(100*state.count/state.max)+'%';bar.append(fill);progress.append(bar);
  if(state.drawn){
-  if(state.recipient){const p=panel();p.classList.add('recipient');p.append(el('div','🎅','emoji'),el('p','Ты даришь подарок'),el('h2',state.recipient.name),el('p','Пожелания к подарку'),el('div',state.recipient.wishes||'На твоё усмотрение!','wish'),el('p','🤫 Сохрани имя в тайне.'));}
+  if(state.recipient){
+   const p=panel();p.classList.add('recipient');
+   const wishes=state.recipient.wishes||'';
+   const wishBox=el('div',wishes||'На твоё усмотрение!','wish');
+   p.append(el('div','🎅','emoji'),el('p','Ты даришь подарок'),el('h2',state.recipient.name),el('p','Пожелания к подарку'),wishBox);
+   if(wishes.trim()){
+    const feedback=el('p','','meta');feedback.setAttribute('role','status');
+    const copy=button(p,'📋 Скопировать пожелания',async()=>{
+     copy.disabled=true;
+     try{
+      await copyWishes_(wishes);
+      feedback.textContent='✓ Пожелания скопированы';
+     }catch(_){
+      feedback.textContent='Не удалось скопировать. Выдели текст пожеланий вручную.';
+     }finally{copy.disabled=busy;}
+    },true);
+    p.append(feedback);
+   }
+   p.append(el('p','🤫 Сохрани имя в тайне.'));
+  }
   else {const p=panel('Регистрация закрыта');p.append(el('p','Жеребьёвка уже завершена.'));}
  }else if(!state.me||editing){
-  const p=panel(state.me?'Твои пожелания':'Присоединяйся к игре');const name=field(p,'Твоё имя','name',state.me?.name||state.defaultName,60);const wishes=field(p,'Пожелания к подарку','wishes',state.me?.wishes||'',1000,true);wishes.placeholder='Что тебя порадует? (или пришли ссылку на ВБ/Ozon)';
+  const p=panel(state.me?'Твои пожелания':'Присоединяйся к игре');const name=field(p,'Твоё имя','name',state.me?.name||state.defaultName,60);const wishes=field(p,'Пожелания к подарку','wishes',state.me?.wishes||'',1000,true);wishes.placeholder='Что тебя порадует?';
   button(p,state.me?'Сохранить':'Участвовать 🎁',()=>{if(!name.value.trim()){notice.textContent='Укажи своё имя';name.focus();return;}const data={name:name.value,wishes:wishes.value};if(!state.me && typeof tg.requestWriteAccess==='function' && tg.isVersionAtLeast?.('6.9') && !tg.initDataUnsafe?.user?.allows_write_to_pm){try{tg.requestWriteAccess(()=>request('join',data));}catch(_){request('join',data);}}else request('join',data);});
   if(editing)button(p,'Отмена',()=>{editing=false;render();},true);
  }else{
